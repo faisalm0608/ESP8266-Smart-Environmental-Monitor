@@ -104,7 +104,13 @@ The ESP8266 leverages standard TCP/IP networking to communicate with Blynk:
 
 ## 3. Software Architecture & Flow
 
-### A. Cooperative Multitasking Scheduler
+### A. C/C++ Hybrid Compilation Architecture
+To conform to industrial embedded programming practices:
+1. **Application Logic in C**: The entire system state representation, threshold logic, and time-based task scheduling are implemented in pure C (`env_monitor.c` and `env_monitor.h`). This ensures strict C compliance and hardware-vendor independence.
+2. **C++ Driver Wrappers**: The sensor, OLED, and cloud platform libraries are written as C++ classes. To link these to our C application layer, we design a C-linkage Hardware Abstraction Layer (HAL) using `extern "C"` wrappers (`driver_wrappers.h` and `driver_wrappers.cpp`).
+3. **Linkage Directives**: The `extern "C"` linkage block prevents C++ name-mangling, allowing the C linker to successfully bind our application functions to the hardware driver wrapper implementation.
+
+### B. Cooperative Multitasking Scheduler
 Embedded devices must remain responsive to network packets (Blynk requirements) while executing sensor routines and updating graphics. Traditional blocking programming (`delay()`) halts execution and will cause Wi-Fi disconnections. 
 
 This firmware implements a **Non-blocking Cooperative Multitasking Scheduler** using the `millis()` function:
